@@ -9,18 +9,27 @@ export interface AppUser {
   status: "Active" | "Inactive";
 }
 
+ 
+
+export interface Vehicle {
+  id: number;
+  customer_id: number;
+  customer_name: string;
+  vin: string;
+  model: string;
+  license_number: string;
+}
+
 export interface Customer {
   id: number;
   name: string;
   mobile: string;
-}
-
-export interface Vehicle {
-  id: number;
-  customerId: number;
-  vin: string;
-  model: string;
-  licenseNumber: string;
+  vehicles?: {
+    id: number;
+    vin: string;
+    model: string;
+    license_number: string;
+  }[];
 }
 
 export interface ServiceJob {
@@ -33,13 +42,56 @@ export interface ServiceJob {
   lastJobCardOrganization: string;
 }
 
-export interface FollowupCase {
-  id: number;
-  serviceJobId: number;
-  callerId: number;
-  assignedBy: number;
-  status: "Pending" | "In Progress" | "Completed";
+export interface FollowupCaseRow {
+  followup_case_id: number;
+  status: "Pending" | "Assigned" | "In Progress" | "Completed" | "Cancelled";
+  caller_name: string | null;
+  service_job_id: number;
+  invoice_date: string | null;
+  next_service_due_date: string | null;
+  last_job_card_kms_run: number | null;
+  vin: string;
+  model: string | null;
+  license_number: string | null;
+  customer_id: number;
+  customer_name: string;
+  mobile_number: string;
+  total_calls: number;
+  next_followup_date: string | null;
 }
+
+export interface RemarkCategory {
+  id: number;
+  category_name: string;
+}
+
+export interface RemarkReason {
+  id: number;
+  category_id: number;
+  reason_name: string;
+}
+
+export interface CallHistoryItem {
+  id: number;
+  call_number: number;
+  call_date: string;
+  contacted_status: "Yes" | "No";
+  category: string | null;
+  reason: string | null;
+  additional_remarks: string | null;
+  followup_date: string | null;
+  caller_name: string;
+}
+
+export interface CallCreatePayload {
+  call_date: string;
+  contacted_status: "Yes" | "No";
+  remark_category_id: number | null;
+  remark_reason_id: number | null;
+  additional_remarks: string | null;
+  followup_date: string | null;
+}
+
 
 export interface CallAttempt {
   id: number;
@@ -57,4 +109,24 @@ export interface CallAttempt {
 export interface TableColumn<T> {
   key: keyof T;
   label: string;
+}
+
+
+
+export interface AllCallHistory {
+  id: number;
+  followup_case_id: number;
+  call_number: number;
+  call_date: string;
+  contacted_status: "Yes" | "No";
+  category: string | null;
+  reason: string | null;
+  additional_remarks: string | null;
+  followup_date: string | null;
+  caller_name: string;
+  customer_name: string;
+  mobile_number: string;
+  vin: string;
+  vehicle_model: string | null;
+  case_status: string;
 }

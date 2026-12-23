@@ -1,83 +1,116 @@
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Car, Lock, Mail } from "lucide-react";
 import type { AppUser, UserRole } from "../types";
+import { apiRequest } from "../services/api";
 
 interface LoginProps {
   onLogin: (user: AppUser) => void;
 }
 
-const demoUsers: Record<UserRole, AppUser> = {
-  Admin: {
-    id: 1,
-    fullName: "Admin User",
-    email: "admin@vehicleacare.com",
-    role: "Admin",
-    status: "Active"
-  },
-  Manager: {
-    id: 2,
-    fullName: "Rahul Sharma",
-    email: "rahul@vehiclecare.com",
-    role: "Manager",
-    status: "Active"
-  },
-  Caller: {
-    id: 3,
-    fullName: "Amit Kumar",
-    email: "amit@vehiclecare.com",
-    role: "Caller",
-    status: "Active"
-  }
-};
+interface LoginResponse {
+  message: string;
+  access_token: string;
+  token_type: string;
+  user: {
+    id: number;
+    full_name: string;
+    email: string;
+    role: string;
+  };
+}
 
 function Login({ onLogin }: LoginProps) {
-  const [email, setEmail] = useState("admin@vehiclecare.com");
-  const [password, setPassword] = useState("123456");
-  const [role, setRole] = useState<UserRole>("Admin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!email || !password) {
+    setError("");
+
+    if (!email.trim() || !password) {
       setError("Please enter email and password.");
       return;
     }
 
-    const selectedUser = demoUsers[role];
+    try {
+      setLoading(true);
 
-    if (email !== selectedUser.email || password !== "123456") {
-      setError("Invalid demo login details.");
-      return;
+      // Call FastAPI login API
+      const response = await apiRequest<LoginResponse>(
+        "/api/auth/login",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            email: email.trim(),
+            password: password
+          })
+        }
+      );
+
+      // Store JWT token
+      localStorage.setItem(
+        "access_token",
+        response.access_token
+      );
+
+      // Convert backend response into frontend AppUser
+      const loggedInUser: AppUser = {
+        id: response.user.id,
+        fullName: response.user.full_name,
+        email: response.user.email,
+        role: response.user.role as UserRole,
+        status: "Active"
+      };
+
+      // Send logged-in user to parent App component
+      onLogin(loggedInUser);
+
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Login failed. Please try again.";
+
+      setError(message);
+
+    } finally {
+      setLoading(false);
     }
-
-    setError("");
-    onLogin(selectedUser);
   };
 
   return (
     <div className="login-page">
       <div className="login-card">
+
         <div className="login-logo">
           <Car size={35} />
           <h2>VehicleCare</h2>
         </div>
 
         <h1>Welcome Back!</h1>
-        <p>Login to your service management account.</p>
+
+        <p>
+          Login to your service management account.
+        </p>
 
         <form onSubmit={handleLogin}>
+
           <label>Email Address</label>
 
           <div className="login-input">
             <Mail size={18} />
+
             <input
               type="email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter email"
               required
+              disabled={loading}
             />
           </div>
 
@@ -85,40 +118,37 @@ function Login({ onLogin }: LoginProps) {
 
           <div className="login-input">
             <Lock size={18} />
+
             <input
               type="password"
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password"
               required
+              disabled={loading}
             />
           </div>
 
-          <label>Select Role</label>
+          {error && (
+            <p className="error-message">
+              {error}
+            </p>
+          )}
 
-          <select
-            value={role}
-            onChange={e => {
-              const selectedRole = e.target.value as UserRole;
-              setRole(selectedRole);
-              setEmail(demoUsers[selectedRole].email);
-            }}
+          <button
+            className="login-btn"
+            type="submit"
+            disabled={loading}
           >
-            <option value="Admin">Admin</option>
-            <option value="Manager">Manager</option>
-            <option value="Caller">Caller</option>
-          </select>
-
-          {error && <p className="error-message">{error}</p>}
-
-          <button className="login-btn" type="submit">
-            Login to Dashboard
+            {loading ? "Logging in..." : "Login to Dashboard"}
           </button>
+
         </form>
 
         <small className="demo-note">
-          Demo password: 123456
+          Login using your registered account.
         </small>
+
       </div>
     </div>
   );
